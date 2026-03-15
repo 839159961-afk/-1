@@ -1,0 +1,104 @@
+{
+  "entities": {
+    "Bag": {
+      "title": "Bag",
+      "description": "The boy's current packed items.",
+      "type": "object",
+      "properties": {
+        "food": {
+          "type": ["string", "null"],
+          "description": "The ID of the packed food."
+        },
+        "tool": {
+          "type": ["string", "null"],
+          "description": "The ID of the packed tool."
+        }
+      }
+    },
+    "GameState": {
+      "title": "GameState",
+      "description": "The complete state of the user's game.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "The user's unique ID."
+        },
+        "herbs": {
+          "type": "number",
+          "description": "The amount of herbs the user has."
+        },
+        "inventory": {
+          "type": "object",
+          "description": "A map of item IDs to quantities."
+        },
+        "bag": {
+          "$ref": "#/entities/Bag"
+        },
+        "boyState": {
+          "type": "string",
+          "enum": ["home", "traveling"],
+          "description": "The current state of the boy."
+        },
+        "travelEndTime": {
+          "type": ["number", "null"],
+          "description": "The timestamp when the travel ends."
+        },
+        "collection": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "The IDs of the collected beasts."
+        },
+        "gardenHerbs": {
+          "type": "number",
+          "description": "The amount of herbs currently growing in the garden."
+        },
+        "logs": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "The recent activity logs."
+        },
+        "newSouvenir": {
+          "type": ["string", "null"],
+          "description": "The ID of the new souvenir."
+        },
+        "acknowledgedMilestones": {
+          "type": "array",
+          "items": { "type": "number" },
+          "description": "The milestones the user has acknowledged."
+        },
+        "activeEncounter": {
+          "type": ["string", "null"],
+          "description": "The ID of the active encounter."
+        },
+        "encounterHistory": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "The IDs of the encounters the user has had."
+        },
+        "unlockedDiaries": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "The IDs of the unlocked diaries."
+        },
+        "newDiary": {
+          "type": ["string", "null"],
+          "description": "The ID of the new diary."
+        },
+        "updatedAt": {
+          "type": "number",
+          "description": "The timestamp of the last update."
+        }
+      },
+      "required": ["userId", "herbs", "inventory", "bag", "boyState", "collection", "gardenHerbs", "logs", "acknowledgedMilestones", "encounterHistory", "unlockedDiaries", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/GameState"
+      },
+      "description": "Stores the game state for each user."
+    }
+  }
+}

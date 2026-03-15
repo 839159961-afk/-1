@@ -1,0 +1,78 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: {userId}
+    // Fields:
+    //   - userId: string (required) - The user's unique ID.
+    //   - herbs: number (required) - The amount of herbs the user has.
+    //   - inventory: map (required) - A map of item IDs to quantities.
+    //   - bag: map (required) - The boy's current packed items.
+    //   - boyState: string (required) - The current state of the boy.
+    //   - travelEndTime: number | null - The timestamp when the travel ends.
+    //   - collection: list (required) - The IDs of the collected beasts.
+    //   - gardenHerbs: number (required) - The amount of herbs currently growing in the garden.
+    //   - logs: list (required) - The recent activity logs.
+    //   - newSouvenir: string | null - The ID of the new souvenir.
+    //   - acknowledgedMilestones: list (required) - The milestones the user has acknowledged.
+    //   - activeEncounter: string | null - The ID of the active encounter.
+    //   - encounterHistory: list (required) - The IDs of the encounters the user has had.
+    //   - unlockedDiaries: list (required) - The IDs of the unlocked diaries.
+    //   - newDiary: string | null - The ID of the new diary.
+    //   - updatedAt: number (required) - The timestamp of the last update.
+    //
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function uidUnchanged() {
+      return !('userId' in request.resource.data) || request.resource.data.userId == request.auth.uid;
+    }
+
+    function uidNotModified() {
+      return !('userId' in request.resource.data) || request.resource.data.userId == resource.data.userId;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function isValidGameState(data) {
+      return hasRequiredFields(['userId', 'herbs', 'inventory', 'bag', 'boyState', 'collection', 'gardenHerbs', 'logs', 'acknowledgedMilestones', 'encounterHistory', 'unlockedDiaries', 'updatedAt']) &&
+             data.userId is string && data.userId.size() > 0 && data.userId.size() < 100 &&
+             data.herbs is number && data.herbs >= 0 &&
+             data.inventory is map &&
+             data.bag is map &&
+             data.boyState in ['home', 'traveling'] &&
+             (data.travelEndTime == null || data.travelEndTime is number) &&
+             data.collection is list && data.collection.size() <= 1000 &&
+             data.gardenHerbs is number && data.gardenHerbs >= 0 && data.gardenHerbs <= 20 &&
+             data.logs is list && data.logs.size() <= 20 &&
+             (data.newSouvenir == null || (data.newSouvenir is string && data.newSouvenir.size() < 100)) &&
+             data.acknowledgedMilestones is list && data.acknowledgedMilestones.size() <= 100 &&
+             (data.activeEncounter == null || (data.activeEncounter is string && data.activeEncounter.size() < 100)) &&
+             data.encounterHistory is list && data.encounterHistory.size() <= 1000 &&
+             data.unlockedDiaries is list && data.unlockedDiaries.size() <= 1000 &&
+             (data.newDiary == null || (data.newDiary is string && data.newDiary.size() < 100)) &&
+             data.updatedAt is number;
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidGameState(request.resource.data) && uidUnchanged();
+      allow update: if isOwner(userId) && isValidGameState(request.resource.data) && uidNotModified();
+      allow delete: if isOwner(userId);
+    }
+  }
+}
